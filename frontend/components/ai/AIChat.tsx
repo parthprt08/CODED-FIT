@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles, MessageSquare, X, Send, Bot, Check } from 'lucide-react';
 import { api, errorMessage } from '@/services/api';
 import { VoiceButton } from './VoiceButton';
@@ -12,6 +12,29 @@ interface Message {
 
 export const AIChat: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const pill = useRef<HTMLButtonElement>(null);
+  const openRef = useRef(false);
+  openRef.current = isOpen;
+
+  // The pill slides away while the page scrolls and springs back once scrolling stops. Toggled as a
+  // class on the button itself (no re-render, no page-wide restyle). It stays put while the chat is
+  // open, while it has keyboard focus, or while hovered (CSS).
+  useEffect(() => {
+    const el = pill.current;
+    if (!el) return;
+    let idle = 0;
+    const back = () => { clearTimeout(idle); el.classList.remove('is-away'); };
+    const onScroll = () => {
+      if (openRef.current) return;
+      el.classList.add('is-away');
+      clearTimeout(idle);
+      idle = window.setTimeout(back, 420); // fallback where 'scrollend' is not supported
+    };
+    const onEnd = () => { clearTimeout(idle); idle = window.setTimeout(back, 120); };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('scrollend', onEnd);
+    return () => { clearTimeout(idle); removeEventListener('scroll', onScroll); removeEventListener('scrollend', onEnd); el.classList.remove('is-away'); };
+  }, []);
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
@@ -53,8 +76,9 @@ export const AIChat: React.FC = () => {
     <>
       {/* Floating Orb Trigger */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-40 bg-obsidian hover:bg-gold text-porcelain hover:text-obsidian p-3.5 rounded-full shadow-2xl border border-border-dark flex items-center gap-2 font-mono text-xs font-bold transition-all"
+        ref={pill}
+        onClick={() => { pill.current?.classList.remove('is-away'); setIsOpen(!isOpen); }}
+        className="help-pill fixed bottom-6 right-6 z-40 bg-obsidian hover:bg-gold text-porcelain hover:text-obsidian p-3.5 rounded-full shadow-2xl border border-border-dark flex items-center gap-2 font-mono text-xs font-bold"
         title="Open Astra AI Concierge"
       >
         <Sparkles size={18} className="text-gold" />

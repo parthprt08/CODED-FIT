@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/authStore';
 import { errorMessage, sizeStock, type Variant } from '@/services/api';
 import { flyToBag } from '@/lib/motion';
 import { HoverVideo } from '@/components/HoverVideo';
+import { responsiveImage } from '@/lib/responsiveImage';
 
 type CardProduct = Product & { variants?: Variant[]; customizable?: boolean; videos?: string[]; imageAlt?: string };
 
@@ -71,8 +72,10 @@ export const ProductCard: React.FC<{ product: CardProduct }> = ({ product }) => 
           <img
             ref={photo}
             src={hovered ? secondaryImage : primaryImage}
+            {...responsiveImage(hovered ? secondaryImage : primaryImage)}
             alt={product.imageAlt || product.name}
             loading="lazy"
+            decoding="async"
             onError={e => { e.currentTarget.src = '/images/placeholder.svg'; }}
             className={`w-full h-full object-cover ${soldOut ? 'opacity-60' : ''}`}
           />
@@ -80,8 +83,10 @@ export const ProductCard: React.FC<{ product: CardProduct }> = ({ product }) => 
           <img
             ref={photo}
             src={hovered ? secondaryImage : primaryImage}
+            {...responsiveImage(hovered ? secondaryImage : primaryImage)}
             alt={product.imageAlt || product.name}
             loading="lazy"
+            decoding="async"
             onError={e => { e.currentTarget.src = '/images/placeholder.svg'; }}
             className={`w-full h-full object-cover ${soldOut ? 'opacity-60' : ''}`}
           />

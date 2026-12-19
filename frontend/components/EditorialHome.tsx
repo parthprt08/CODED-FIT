@@ -6,6 +6,7 @@ import { useCatalog } from '@/lib/useCatalog';
 import { ProductGrid } from '@/components/ecommerce/ProductGrid';
 import { SplitText } from '@/components/Motion';
 import { HoverVideo } from '@/components/HoverVideo';
+import { HeroIntro, IntroProbe } from '@/components/HeroIntro';
 import { shopHref } from '@/lib/collections';
 
 // Each panel has its own outfit film (free Pexels clips), played only while hovered.
@@ -39,40 +40,58 @@ export default function EditorialHome() {
   const { products, loading, error, retry } = useCatalog();
   const root = useRef<HTMLDivElement>(null);
 
-  // Scroll parallax, banner drift, marquee lean, hero mouse depth (all eased, all skipped for reduced motion).
+  // Scroll parallax, banner drift, hero mouse depth (all skipped for reduced motion).
+  //
+  // Scroll-linked effects done in JavaScript always trail the real scroll by a frame or more in
+  // browsers that scroll on their own thread (Safari above all), which reads as lag. So:
+  //  - where CSS scroll-driven animations exist, parallax and banner drift are pure CSS, kept in
+  //    step with the scroll by the browser (codedfit-theme.css, "Scroll-driven"); no JS here;
+  //  - in WebKit without them (older Safari), those effects are left off;
+  //  - elsewhere (e.g. Firefox) the JS versions below still run.
   useEffect(() => {
     const el = root.current;
     if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const items = [...el.querySelectorAll<HTMLElement>('[data-speed]')].map(node => ({ node, speed: Number(node.dataset.speed), cur: 0, start: 0 }));
-    const banner = el.querySelector<HTMLElement>('.banner');
-    const marquee = el.querySelector<HTMLElement>('.big-marquee');
-    let vh = innerHeight, bp = 0, skew = 0, lastY = scrollY, ticking = false;
+    const cssScroll = CSS.supports('animation-timeline: view()');
+    const webkit = CSS.supports('font: -apple-system-body') && !CSS.supports('-moz-appearance: none');
+    const jsScroll = !cssScroll && !webkit;
+    const items = jsScroll ? [...el.querySelectorAll<HTMLElement>('[data-speed]')].map(node => ({ node, speed: Number(node.dataset.speed), cur: 0, start: 0 })) : [];
+    const banner = jsScroll ? el.querySelector<HTMLElement>('.banner') : null;
+    const bannerImg = banner?.querySelector<HTMLElement>('img') ?? null;
+
+    let vh = innerHeight, bp = 0, ticking = false;
     const bannerTarget = () => { if (!banner) return 0; const r = banner.getBoundingClientRect(); return clamp((vh - r.top) / (vh + r.height), 0, 1); };
     const measure = () => {
       vh = innerHeight;
       items.forEach(it => { const r = it.node.getBoundingClientRect(); it.start = Math.max(0, r.top + scrollY - it.cur + r.height / 2 - vh / 2); });
     };
+    // Each frame reads layout first, then writes; writing transforms straight onto the moving
+    // elements (no CSS variables) keeps style recalculation to those elements alone.
     const frame = () => {
       const y = scrollY;
+      const bt = bannerTarget();
       items.forEach(it => {
         const target = clamp((y - it.start) * it.speed, -120, 120);
         it.cur = lerp(it.cur, target, 0.12);
-        it.node.style.setProperty('--py', it.cur.toFixed(2));
+        it.node.style.transform = `translate3d(0,${it.cur.toFixed(2)}px,0)`;
       });
-      const bt = bannerTarget();
       bp = lerp(bp, bt, 0.1);
-      banner?.style.setProperty('--bp', bp.toFixed(4));
-      const v = y - lastY; lastY = y;
-      skew = lerp(skew, clamp(-v * 0.25, -8, 8), 0.12);
-      marquee?.style.setProperty('--skew', skew.toFixed(2));
-      const settling = Math.abs(skew) > 0.02 || Math.abs(bp - bt) > 0.001 || items.some(it => Math.abs(it.cur - clamp((y - it.start) * it.speed, -120, 120)) > 0.05);
+      if (bannerImg) bannerImg.style.transform = `translate3d(0,${(bp * -2.5).toFixed(3)}%,0) scale(1.05)`;
+      const settling = Math.abs(bp - bt) > 0.001 || items.some(it => Math.abs(it.cur - clamp((y - it.start) * it.speed, -120, 120)) > 0.05);
       if (settling) requestAnimationFrame(frame); else ticking = false;
     };
     const kick = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
     const onResize = () => { measure(); kick(); };
-    addEventListener('scroll', kick, { passive: true });
-    addEventListener('resize', onResize);
-    measure(); kick();
+    const scrollFx = items.length > 0 || !!banner;
+    if (scrollFx) {
+      addEventListener('scroll', kick, { passive: true });
+      addEventListener('resize', onResize);
+      measure(); kick();
+    }
+
+    // The big marquee only animates while it is on screen.
+    const big = el.querySelector<HTMLElement>('.big-marquee');
+    const onScreen = new IntersectionObserver(([e]) => big?.classList.toggle('is-off', !e.isIntersecting), { rootMargin: '100px 0px' });
+    if (big) onScreen.observe(big);
 
     // The banner zooms out and its title slides up the first time it comes into view.
     const io = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
@@ -84,7 +103,7 @@ export default function EditorialHome() {
     let tx = 0, ty = 0, cx = 0, cy = 0, running = false;
     const heroLoop = () => {
       cx = lerp(cx, tx, 0.08); cy = lerp(cy, ty, 0.08);
-      depth.forEach(([n, k]) => { n.style.setProperty('--hx', (cx * k).toFixed(2)); n.style.setProperty('--hy', (cy * k).toFixed(2)); });
+      depth.forEach(([n, k]) => { n.style.translate = `${(cx * k).toFixed(2)}px ${(cy * k).toFixed(2)}px`; });
       if (Math.abs(cx - tx) > 0.001 || Math.abs(cy - ty) > 0.001) requestAnimationFrame(heroLoop); else running = false;
     };
     const go = () => { if (!running) { running = true; requestAnimationFrame(heroLoop); } };
@@ -97,24 +116,28 @@ export default function EditorialHome() {
       removeEventListener('scroll', kick);
       removeEventListener('resize', onResize);
       io.disconnect();
+      onScreen.disconnect();
       if (hero) { hero.removeEventListener('pointermove', onHeroMove); hero.removeEventListener('pointerleave', onHeroLeave); }
     };
   }, []);
 
   return (
+    <>
+    {/* Outside .ed-home: its transform would make it the containing block for the fixed veil. */}
+    <HeroIntro />
     <div className="ed-home" ref={root}>
       <section className="hero2" aria-labelledby="home-title">
         <h1 id="home-title" className="mega" aria-label="Coded Fit"><span aria-hidden="true"><Letters word="Coded" /></span><span aria-hidden="true"><Letters word="Fit" /></span></h1>
-        <div className="hero-chip zoom-frame" data-speed="-0.06"><img src="/images/editorial/graphic-tee.jpg" alt="Black tee with a green swoosh print" /></div>
+        <div className="hero-chip zoom-frame" data-speed="-0.06" style={{ ['--speed' as string]: -0.06 }}><img src="/images/editorial/graphic-tee.jpg" alt="Black tee with a green swoosh print" data-critical="" /></div>
         <div className="meta-row"><span>CF</span><span>Collaboration</span><span>New Collection</span><span>EP. 01</span></div>
         <div className="hero-lower">
           <p className="script" aria-hidden="true">street<br />style</p>
-          <div className="hero-main-wrap" data-speed="0.05">
+          <div className="hero-main-wrap" data-speed="0.05" style={{ ['--speed' as string]: 0.05 }}>
             <div className="hero-main-media zoom-frame">
-              <img className="hero-main" src="/images/editorial/knit-look.jpg" alt="Model in a taupe knit with a matching shoulder bag" />
+              <img className="hero-main" src="/images/editorial/knit-look.jpg" alt="Model in a taupe knit with a matching shoulder bag" fetchPriority="high" data-critical="" />
             </div>
           </div>
-          <p className="season" data-speed="-0.04" aria-hidden="true"><span>A/W</span><span>26</span></p>
+          <p className="season" data-speed="-0.04" style={{ ['--speed' as string]: -0.04 }} aria-hidden="true"><span>A/W</span><span>26</span></p>
         </div>
         <div className="hero-foot">
           <span>VOL. 01</span>
@@ -123,6 +146,7 @@ export default function EditorialHome() {
           <span>A/W 2026</span>
         </div>
       </section>
+      <IntroProbe />
 
       <div className="big-marquee" aria-hidden="true"><div>
         {[0, 1].map(n => <p key={n}><span>Street style</span><span>✶</span><span>Coded fit</span><span>✶</span><span>A/W 26</span><span>✶</span></p>)}
@@ -182,5 +206,6 @@ export default function EditorialHome() {
         </div>
       </section>
     </div>
+    </>
   );
 }

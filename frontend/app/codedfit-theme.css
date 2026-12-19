@@ -36,15 +36,15 @@ h1,h2,h3,h4,h5,.font-headline{font-family:var(--wide);font-stretch:112%;font-wei
 
 /* ───────── Ticker ───────── */
 .ed-ticker{overflow:hidden;background:var(--red);color:#fff;font:600 12px/1 var(--wide);font-stretch:112%;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.ed-ticker-track{display:flex;width:max-content;animation:ed-tick 34s linear infinite}
+.ed-ticker-track{display:flex;width:max-content;animation:ed-tick 34s linear infinite;will-change:transform}
 .ed-ticker:hover .ed-ticker-track{animation-play-state:paused}
 .ed-ticker-track>div{display:flex;gap:56px;padding:10px 56px 10px 0}
-@keyframes ed-tick{to{translate:-50% 0}}
+@keyframes ed-tick{to{transform:translate3d(-50%,0,0)}}
 
 /* ───────── Header ───────── */
-.ed-header{position:sticky;top:0;z-index:40;background:rgb(254 254 254/90%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .45s var(--ease),box-shadow .25s}
-.ed-header.is-scrolled{box-shadow:0 6px 18px rgb(4 4 21/8%)}
-.ed-header.is-hidden{transform:translateY(-100%)}
+.ed-header{position:sticky;top:0;z-index:40;background:rgb(254 254 254/90%);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .6s cubic-bezier(.16,1,.3,1),box-shadow .3s}
+.ed-header.is-scrolled{box-shadow:0 1px 0 rgb(4 4 21/6%)}
+.ed-header.is-hidden{transform:translate3d(0,-100%,0);transition:transform .38s cubic-bezier(.4,0,.2,1),box-shadow .3s}
 .ed-header:focus-within{transform:none}
 .ed-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2%;min-height:64px}
 .ed-brand{font:italic 800 25px/1 var(--wide);font-stretch:125%;letter-spacing:-.05em;color:var(--ink);text-decoration:none;white-space:nowrap;transition:opacity .2s}
@@ -124,23 +124,26 @@ h1,h2,h3,h4,h5,.font-headline{font-family:var(--wide);font-stretch:112%;font-wei
 .ed-footer .ed-wordmark{max-width:none;margin:2% 0 -1.6%;padding:0 1%;color:var(--red);font:800 clamp(40px,14.6vw,300px)/.8 var(--wide);font-stretch:125%;letter-spacing:-.06em;text-transform:uppercase;white-space:nowrap;user-select:none}
 
 /* ───────── Home ───────── */
-.ed-home{overflow:hidden}
-.hero2{position:relative;padding:26px 2% 0;overflow:hidden}
+.ed-home{overflow:hidden;overflow:clip} /* clip, not hidden: hidden makes a scroll container, which would freeze the scroll-driven parallax */
+.hero2{position:relative;padding:26px 2% 0;overflow:hidden;overflow:clip}
 .mega{margin:0 0 0 6%;font:800 clamp(64px,14vw,250px)/.84 var(--wide);font-stretch:125%;letter-spacing:-.05em;text-transform:uppercase}
 .mega>span{display:block;overflow:hidden;padding-bottom:.03em}
 .mega>span:nth-child(2){margin-left:22%}
-.mega i{display:inline-block;font-style:normal;animation:ed-letter .9s var(--ease) both;animation-delay:calc(var(--i)*70ms + 150ms)}
-@keyframes ed-letter{from{translate:0 110%}}
+.mega i{display:inline-block;font-style:normal;animation:ed-letter .9s var(--ease) backwards;animation-delay:calc(var(--i)*70ms + 150ms)}
+@keyframes ed-letter{from{transform:translate3d(0,110%,0)}}
 .hero-chip{position:absolute;top:13%;right:8%;width:clamp(110px,14vw,250px);aspect-ratio:1;object-fit:cover;object-position:center top;animation:ed-chip 1s .9s var(--ease) both}
 @keyframes ed-chip{from{opacity:0;scale:.8}}
 .meta-row{display:flex;justify-content:space-between;margin-top:28px;font-size:13px;text-transform:uppercase;letter-spacing:.02em}
 .hero-lower{display:grid;grid-template-columns:1fr minmax(240px,30vw) 1fr;align-items:end;margin-top:10px}
 .script{justify-self:end;margin:0 -9% 8% 0;position:relative;z-index:2;color:var(--red);font:400 clamp(64px,10vw,170px)/.8 'Reenie Beanie',cursive;rotate:-6deg;animation:ed-write 1.5s 1s ease both}
 @keyframes ed-write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-.hero-main{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;background:var(--grey);animation:ed-mask 1.3s .35s var(--ease) backwards}
-@keyframes ed-mask{from{clip-path:inset(100% 0 0 0);scale:1.08}to{clip-path:inset(0);scale:1}}
+.hero-main{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;background:var(--grey);animation:ed-zoom 1.3s .35s var(--ease) backwards}
+@keyframes ed-zoom{from{transform:scale(1.08)}}
+.hero-main-media{position:relative}
+.hero-main-media::after{content:'';position:absolute;inset:0;z-index:1;background:var(--paper);pointer-events:none;transform-origin:50% 0;transform:scaleY(0);animation:ed-cover 1.3s .35s var(--ease) backwards}
+@keyframes ed-cover{from{transform:scaleY(1)}}
 .season{position:relative;z-index:2;margin:0 0 3% -7%;font:800 clamp(80px,15vw,270px)/.8 var(--wide);font-stretch:125%;letter-spacing:-.05em;overflow:clip}
-.season span{display:block;animation:ed-letter 1s var(--ease) both}
+.season span{display:block;animation:ed-letter 1s var(--ease) backwards}
 .season span:nth-child(2){animation-delay:.15s}
 .hero-foot{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0 30px;font-size:13px;text-transform:uppercase}
 .hero-foot p{max-width:360px;text-transform:none;line-height:1.5;font-size:14px}
@@ -149,13 +152,14 @@ h1,h2,h3,h4,h5,.font-headline{font-family:var(--wide);font-stretch:112%;font-wei
 .ed-cta:hover{background:var(--red);border-color:var(--red);color:#fff}
 .ed-cta:hover b{translate:6px 0}
 .big-marquee{overflow:hidden;border-block:1px solid var(--ink);white-space:nowrap;font:800 clamp(40px,8vw,120px)/1.1 var(--wide);font-stretch:125%;text-transform:uppercase}
-.big-marquee>div{display:flex;width:max-content;animation:ed-tick 26s linear infinite}
+.big-marquee>div{display:flex;width:max-content;animation:ed-tick 26s linear infinite;will-change:transform}
+.big-marquee.is-off>div,.ed-ticker.is-off .ed-ticker-track{animation-play-state:paused}
 .big-marquee p{display:flex;gap:.4em;padding-right:.4em;margin:0}
 .big-marquee span:nth-child(4n+3){color:transparent;-webkit-text-stroke:2px var(--ink)}
 .big-marquee span:nth-child(even){color:var(--red)}
 
 .banner{position:relative;overflow:hidden;aspect-ratio:1122/659;background:#cfd2d5;isolation:isolate}
-.banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 0;transform-origin:50% 0;transform:translate3d(0,calc(var(--bp,0)*-2.5%),0) scale(1.05);will-change:transform;transition:scale 1.8s var(--ease)}
+.banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 0;transform-origin:50% 0;transform:translate3d(0,calc(var(--bp,0)*-2.5%),0) scale(1.05);will-change:transform,scale;transition:scale 1.8s var(--ease)}
 .banner::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to top,rgb(4 4 21/.42),rgb(4 4 21/0) 52%)}
 .banner-title{position:absolute;z-index:2;left:2%;bottom:4%;margin:0;color:var(--paper);font:800 clamp(40px,7.4vw,150px)/.88 var(--wide);font-stretch:125%;letter-spacing:-.05em;text-transform:uppercase;overflow:clip;padding-bottom:.06em}
 .banner-title span{display:block;transition:translate 1.1s var(--ease)}
@@ -171,16 +175,18 @@ h1,h2,h3,h4,h5,.font-headline{font-family:var(--wide);font-stretch:112%;font-wei
 
 .categories{display:grid;grid-template-columns:1fr 1fr}
 .category{position:relative;overflow:hidden}
-.category img{width:100%;aspect-ratio:7/8;object-fit:cover;object-position:center top;transition:scale 1.4s var(--ease),clip-path 1.3s var(--ease)}
+.category img{width:100%;aspect-ratio:7/8;object-fit:cover;object-position:center top;transition:transform 1.4s var(--ease),scale 1.4s var(--ease)}
 .category:hover img{scale:1.04}
-.dyn .category img{clip-path:inset(0 0 100% 0);scale:1.12}
-.dyn .category.in img{clip-path:inset(0);scale:1}
+.dyn .category img{transform:scale(1.12)}
+.dyn .category.in img{transform:none}
+.dyn .category::after{content:'';position:absolute;inset:0;z-index:1;background:var(--paper);pointer-events:none;transform-origin:50% 100%;transition:transform 1.3s var(--ease)}
+.dyn .category.in::after{transform:scaleY(0)}
 .dyn .category.in:hover img{scale:1.04}
 .category-list{position:absolute;top:6%;left:6%;padding:0;margin:0;list-style:none;line-height:1.55}
 .category-list.right{left:auto;right:6%;text-align:right}
-.category-list a{display:inline-block;font:700 clamp(14px,1.5vw,22px)/1.55 var(--wide);font-stretch:112%;text-transform:uppercase;text-decoration:none;color:var(--ink);transition:color .2s,padding .25s}
-.category-list a:hover,.category-list a:focus-visible{color:var(--red);padding-left:14px}
-.category-list.right a:hover,.category-list.right a:focus-visible{padding-left:0;padding-right:14px}
+.category-list a{display:inline-block;font:700 clamp(14px,1.5vw,22px)/1.55 var(--wide);font-stretch:112%;text-transform:uppercase;text-decoration:none;color:var(--ink);transition:color .2s,transform .25s var(--ease)}
+.category-list a:hover,.category-list a:focus-visible{color:var(--red);transform:translate3d(14px,0,0)}
+.category-list.right a:hover,.category-list.right a:focus-visible{transform:translate3d(-14px,0,0)}
 
 .collection{padding:6% 2% 7%;overflow:hidden}
 .section-heading{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:3%}
@@ -235,7 +241,7 @@ main .font-headline.text-4xl,main .font-headline.text-5xl,main h1.font-headline{
 /* Motion is decoration only: switch it all off on request. */
 @media(prefers-reduced-motion:reduce){
   .ed-ticker-track,.big-marquee>div{animation:none}
-  .mega i,.script,.hero-chip,.hero-main,.season span{animation:none}
+  .mega i,.script,.hero-chip,.hero-main,.season span,.hero-main-media::after{animation:none}
   .ed-js .banner img,.ed-js .banner-title span,.ed-js .category img{scale:1;translate:none;clip-path:none}
   .ed-header.is-hidden{transform:none}
   .cf-product-card:hover,.cf-product-card:hover h3{translate:none}
@@ -308,12 +314,12 @@ main .font-headline.text-4xl,main .font-headline.text-5xl,main h1.font-headline{
 @media(prefers-reduced-motion:reduce){.ed-stage img{animation:none;transition:none}.ed-stage:hover img{transform:none}}
 
 /* ═════════ Motion layer (ported from the storefront's motion.js / dynamic.js) ═════════ */
-.scroll-bar{position:fixed;z-index:120;left:0;top:0;width:100%;height:3px;background:var(--red);transform-origin:left;transform:scaleX(var(--sp,0));pointer-events:none}
-main>*{animation:ed-view .6s var(--ease) both}
-@keyframes ed-view{from{opacity:0;translate:0 14px}}
+.scroll-bar{position:fixed;z-index:120;left:0;top:0;width:100%;height:3px;background:var(--red);transform-origin:left;transform:scaleX(var(--sp,0));pointer-events:none;will-change:transform}
+main>*{animation:ed-view .6s var(--ease) backwards}
+@keyframes ed-view{from{opacity:0;transform:translate3d(0,14px,0)}}
 
 /* Scroll reveals; cards stagger in rows of four through --d */
-.dyn .reveal{opacity:0;translate:0 28px;transition:opacity .9s var(--ease) var(--d,0ms),translate .9s var(--ease) var(--d,0ms)}
+.dyn .reveal{opacity:0;translate:0 16px;transition:opacity .8s cubic-bezier(.25,1,.5,1) var(--d,0ms),translate 1s cubic-bezier(.16,1,.3,1) var(--d,0ms)}
 .dyn .reveal.in{opacity:1;translate:0 0}
 .dyn .cf-product-card.reveal.in:hover{translate:0 -6px}
 .cf-product-card{transition:translate .6s var(--ease)}
@@ -327,8 +333,9 @@ main>*{animation:ed-view .6s var(--ease) both}
 
 /* Parallax and mouse depth */
 [data-speed]{transform:translateY(calc(var(--py,0)*1px))}
+.dyn [data-speed]{will-change:transform}
+.dyn :is(.hero-chip,.script){will-change:transform,translate}
 .hero-chip,.script{translate:calc(var(--hx,0)*1px) calc(var(--hy,0)*1px)}
-.big-marquee{transform:skewX(calc(var(--skew,0)*1deg));will-change:transform}
 .hero-main-wrap{width:100%;position:relative}
 .season{overflow:clip}
 
@@ -344,23 +351,6 @@ main>*{animation:ed-view .6s var(--ease) both}
 .hover-video.is-playing .category-list a:hover{color:var(--red)}
 .hero-main-media{background:var(--grey)}
 
-/* Cursor: a dot glued to the pointer and an 84px ring scaled down, so only transform and opacity animate */
-.cursor{position:fixed;inset:0;z-index:1000;pointer-events:none;opacity:0;transition:opacity .2s}
-.cursor.on{opacity:1}
-.cursor-ring,.cursor-dot{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
-.cursor-dot::before{content:'';position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--red);transition:scale .2s var(--ease),opacity .2s}
-.cursor-ring::before{content:'';position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:1.5px solid var(--ink);scale:.42;opacity:.55;transition:scale .35s var(--ease),background-color .3s,border-color .3s,opacity .3s}
-.cursor-ring span{position:absolute;width:84px;margin:-6px 0 0 -42px;text-align:center;color:#fff;font:700 11px/12px var(--wide);letter-spacing:.12em;opacity:0;transition:opacity .2s}
-.cursor.link .cursor-ring::before{scale:.68;opacity:.9;border-color:var(--red);background:rgb(216 0 39/10%)}
-.cursor.link .cursor-dot::before{scale:.5}
-.cursor.view .cursor-ring::before,.cursor.zoom .cursor-ring::before{scale:1;opacity:1;border-color:var(--red);background:var(--red)}
-.cursor.view .cursor-ring span,.cursor.zoom .cursor-ring span{opacity:1}
-.cursor.view .cursor-dot::before,.cursor.zoom .cursor-dot::before{opacity:0}
-.cursor.down .cursor-ring::before{scale:.3}
-.cursor.text .cursor-ring::before,.cursor.text .cursor-dot::before{opacity:0}
-html.has-cursor,html.has-cursor *{cursor:none!important}
-html.has-cursor input:not([type=radio]):not([type=checkbox]),html.has-cursor textarea,html.has-cursor select,html.has-cursor [contenteditable]{cursor:text!important}
-html.has-cursor canvas{cursor:grab!important}
 
 /* Add to bag: photo flies into the bag, count bumps */
 .fly{position:fixed;z-index:200;width:120px;height:150px;object-fit:cover;pointer-events:none;box-shadow:0 10px 30px rgb(0 0 0/25%)}
@@ -572,8 +562,7 @@ details[open]::details-content{height:auto}
 .order-actions .checkout-button{margin:0}
 
 @media(prefers-reduced-motion:reduce){
-  .scroll-bar,.cursor{display:none}
-  html.has-cursor,html.has-cursor *{cursor:auto!important}
+  .scroll-bar{display:none}
   main>*{animation:none}
   .dyn .reveal,.dyn .split i{opacity:1;translate:none}
   [data-speed],.big-marquee,.magnetic,.hero-chip,.script{transform:none;translate:none}
@@ -637,3 +626,136 @@ details[open]::details-content{height:auto}
   .ed-flow-steps{grid-template-columns:1fr}
   .ed-flow-steps li,.ed-flow-steps li+li{padding:16px 0;border-right:0;border-bottom:1px solid var(--grey)}
 }
+
+/* ───────── Home: first-visit loading counter (components/HeroIntro.tsx) ─────────
+   Shown only while <html> has .cf-intro (set by an inline gate script); without JS it never appears.
+   The digits are moved by the script (transform on each strip), not by CSS transitions.
+   Timing knobs: --hi-out (counter slides out), --hi-lift / --hi-lift-delay (veil lifts).
+   Keep INTRO_TIMING.EXIT_TOTAL >= --hi-lift-delay + --hi-lift. Size: --hi-size. */
+.hero-intro{
+  --hi-out:.36s;--hi-lift:.6s;--hi-lift-delay:.24s;
+  --hi-size:min(36vw,56vh); /* fits 3 digits + % even in the wider fallback font, before Archivo arrives */
+  display:none;position:fixed;inset:0;z-index:990;background:var(--paper);color:var(--ink);
+  place-items:center;pointer-events:auto;contain:strict;
+}
+@supports(height:1svh){.hero-intro{--hi-size:min(36vw,56svh)}}
+.cf-intro .hero-intro{display:grid}
+main>.hero-intro{animation:none} /* opt out of the main>* page-enter fade: the veil must be opaque from the first paint */
+.hi-brand,.hi-label{position:absolute;top:clamp(18px,3vw,40px);font:600 12px/1 var(--wide);font-stretch:112%;letter-spacing:.1em;text-transform:uppercase}
+.hi-brand{left:clamp(16px,2.5vw,36px)}
+.hi-label{right:clamp(16px,2.5vw,36px);color:#5d5d6b}
+.hi-line{display:block;overflow:hidden;line-height:1;padding:0 calc(var(--hi-size)*.26)} /* side room for the hanging % */
+/* Layout never depends on which font is showing: fixed-width cells (one Archivo tabular digit),
+   glyphs anchored left, and a narrow fallback (not Arial Black) that fits the cells. So when Archivo
+   replaces the fallback mid-count nothing moves: no jump, no layout shift. */
+.hi-num{display:block;font:800 var(--hi-size)/1 'Archivo','Helvetica Neue',Arial,sans-serif;font-stretch:125%;letter-spacing:0;
+  font-variant-numeric:tabular-nums lining-nums;
+  transition:transform var(--hi-out) cubic-bezier(.65,0,.35,1)}
+.hi-row{position:relative;display:flex;align-items:flex-start;will-change:transform}
+.hi-col{display:block;width:.63em;height:1em;overflow:hidden}
+@supports(overflow:clip){.hi-col{overflow-x:visible;overflow-y:clip}}
+.hi-strip{display:flex;flex-direction:column;will-change:transform;backface-visibility:hidden}
+.hi-strip>span{display:block;height:1em;text-align:left;white-space:nowrap}
+.hi-pct{position:absolute;left:100%;top:.3em;font-size:.2em;line-height:1;margin-left:.5em;color:var(--red)}
+/* Exit: digits slide up out of their mask, then the veil lifts and uncovers the hero. */
+.cf-intro-out .hero-intro{transform:translate3d(0,-100%,0);transition:transform var(--hi-lift) var(--hi-lift-delay) cubic-bezier(.76,0,.24,1);pointer-events:none}
+.cf-intro-out .hi-num{transform:translate3d(0,-105%,0)}
+.cf-intro-out :is(.hi-brand,.hi-label){opacity:0;transition:opacity .2s}
+/* While the veil is up, the hero's own entrance waits at its first frame. */
+.cf-intro-hold .hero2 :is(.mega i,.hero-chip,.script,.hero-main,.season span){animation-play-state:paused}
+.cf-intro-hold .hero2 .hero-main-media::after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.hero-intro{display:none!important}}
+
+/* ───────── WebKit (Safari, and every browser on iOS) ─────────
+   backdrop-filter on a sticky bar is re-rendered on every scroll frame in WebKit: the main cause of
+   scroll jank there.
+   The @supports test matches WebKit only (Apple system font keywords). */
+@supports (font:-apple-system-body) and (not (-moz-appearance:none)){
+  /* Without the blur, a translucent bar shows sharp ghost text through it: make it solid; the
+     progressive blur band under the header gives the soft edge instead. */
+  .ed-header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--paper)}
+  .banner-cta{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgb(4 4 21/22%)}
+  /* The page-enter fade put the whole page on one giant layer for its duration, at every navigation. */
+  main>*{animation:none}
+}
+
+/* ───────── Scroll-driven parallax and banner drift ─────────
+   Where supported (Safari 26+, Chrome 115+) the browser ties these to the scroll position itself,
+   so they never trail the scroll as script-driven effects do. Same motion as the JS version it
+   replaces: an element moves by (progress − ½) × (viewport + own height) × its --speed.
+   EditorialHome.tsx skips its JS for these when this is supported. */
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .ed-home [data-speed]{transform:none;animation:cf-par linear both;animation-timeline:view();animation-range:cover}
+    /* The chip sits above mid-screen at load: like the JS version, it rests at 0 at the top of the
+       page and moves by --speed × scroll, capped at 120px (reached after 2000px of scroll). */
+    .ed-home .hero-chip[data-speed]{animation:ed-chip 1s .9s var(--ease) both,cf-par-top linear both;animation-timeline:auto,scroll(root);animation-range:normal,0px 2000px}
+    .ed-home .banner{view-timeline:--cf-banner}
+    .ed-home .banner img{animation:cf-drift linear both;animation-timeline:--cf-banner;animation-range:cover}
+  }
+}
+@keyframes cf-par{
+  from{transform:translate3d(0,calc(var(--speed,0) * -50vh + var(--speed,0) * -50%),0)}
+  to{transform:translate3d(0,calc(var(--speed,0) * 50vh + var(--speed,0) * 50%),0)}
+}
+@keyframes cf-par-top{from{transform:none}to{transform:translate3d(0,calc(var(--speed,0) * 2000px),0)}}
+@keyframes cf-drift{from{transform:translate3d(0,0,0) scale(1.05)}to{transform:translate3d(0,-2.5%,0) scale(1.05)}}
+
+/* ───────── Scroll progress bar: scroll-driven where supported (Motion.tsx skips its JS then) ───────── */
+@supports (animation-timeline: scroll()){
+  @media (prefers-reduced-motion: no-preference){
+    .scroll-bar{animation:cf-progress linear both;animation-timeline:scroll(root)}
+  }
+}
+@keyframes cf-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ───────── Help pill: away while scrolling, back when scrolling stops (AIChat.tsx) ─────────
+   Return: a soft spring (slight overshoot) with a short fade; leaving: quick and even. */
+.help-pill{transition:transform .7s cubic-bezier(.34,1.42,.64,1),opacity .35s cubic-bezier(.25,1,.5,1),background-color .2s,color .2s;will-change:transform}
+.help-pill.is-away{transform:translate3d(0,calc(100% + 40px),0) scale(.92);opacity:0;pointer-events:none;
+  transition:transform .32s cubic-bezier(.4,0,1,1),opacity .22s linear,background-color .2s,color .2s}
+.help-pill.is-away:is(:hover,:focus-visible){transform:none;opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion: reduce){
+  .help-pill,.help-pill.is-away{transform:none;transition:opacity .2s linear}
+}
+
+/* ───────── Progressive blur (components/ProgressiveBlur.tsx) ─────────
+   Four backdrop blurs of growing radius, each masked to an overlapping band, plus a faint paper
+   fade. Bands are kept thin and radii small: backdrop blur is re-rendered while the page scrolls,
+   so it is the one effect here that costs GPU time (most of all in Safari). Knobs: --pb-h (band
+   height) and the four blur radii. */
+.pblur{position:absolute;left:0;right:0;height:var(--pb-h);pointer-events:none;contain:strict}
+.pblur>i{position:absolute;inset:0}
+/* Two tints, crossfaded by tone (ProgressiveBlur.tsx sets .is-dark over dark content):
+   ::after is the paper fade, ::before the ink fade. Both sit above the blur layers. */
+.pblur::before,.pblur::after{content:'';position:absolute;inset:0;z-index:1;transition:opacity .5s cubic-bezier(.25,1,.5,1)}
+.pblur::before{opacity:0}
+.pblur.is-dark::before{opacity:1}
+.pblur.is-dark::after{opacity:0}
+.pblur-bottom{--pb-h:calc(56px + env(safe-area-inset-bottom,0px));position:fixed;bottom:0;z-index:30}
+.pblur-top{--pb-h:28px;top:100%;opacity:0;transition:opacity .4s ease}
+.ed-header.is-scrolled .pblur-top{opacity:1}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+  .pblur>i:nth-child(1){-webkit-backdrop-filter:blur(.5px);backdrop-filter:blur(.5px)}
+  .pblur>i:nth-child(2){-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
+  .pblur>i:nth-child(3){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .pblur>i:nth-child(4){-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  /* Blur grows toward the screen edge (bottom) or toward the header (top). */
+  .pblur-bottom>i:nth-child(1){--m:linear-gradient(to bottom,transparent 0%,#000 25%,#000 50%,transparent 75%)}
+  .pblur-bottom>i:nth-child(2){--m:linear-gradient(to bottom,transparent 25%,#000 50%,#000 75%,transparent 100%)}
+  .pblur-bottom>i:nth-child(3){--m:linear-gradient(to bottom,transparent 50%,#000 75%,#000 100%)}
+  .pblur-bottom>i:nth-child(4){--m:linear-gradient(to bottom,transparent 75%,#000 100%)}
+  .pblur-top>i:nth-child(1){--m:linear-gradient(to top,transparent 0%,#000 25%,#000 50%,transparent 75%)}
+  .pblur-top>i:nth-child(2){--m:linear-gradient(to top,transparent 25%,#000 50%,#000 75%,transparent 100%)}
+  .pblur-top>i:nth-child(3){--m:linear-gradient(to top,transparent 50%,#000 75%,#000 100%)}
+  .pblur-top>i:nth-child(4){--m:linear-gradient(to top,transparent 75%,#000 100%)}
+  .pblur>i{-webkit-mask-image:var(--m);mask-image:var(--m)}
+}
+.pblur-bottom::after{background:linear-gradient(to bottom,rgb(254 254 254/0),rgb(254 254 254/.35))}
+.pblur-top::after{background:linear-gradient(to top,rgb(254 254 254/0),rgb(254 254 254/.4))}
+.pblur-bottom::before{background:linear-gradient(to bottom,rgb(4 4 21/0),rgb(4 4 21/.5))}
+.pblur-top::before{background:linear-gradient(to top,rgb(4 4 21/0),rgb(4 4 21/.28))}
+@media (prefers-reduced-motion:reduce){.pblur::before,.pblur::after{transition:none}}
+@media (prefers-reduced-transparency: reduce){.pblur>i{display:none}}
+@media (max-width:700px){.pblur-bottom{--pb-h:calc(44px + env(safe-area-inset-bottom,0px))}.pblur-top{--pb-h:20px}}
+@media print{.pblur{display:none}}

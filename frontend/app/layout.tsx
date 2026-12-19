@@ -11,6 +11,7 @@ import { CartDrawer } from '@/components/ecommerce/CartDrawer';
 import { LoginModal } from '@/components/auth/LoginModal';
 import { AIChat } from '@/components/ai/AIChat';
 import { Motion } from '@/components/Motion';
+import { ProgressiveBlur } from '@/components/ProgressiveBlur';
 
 export const metadata: Metadata = {
   title: 'Coded Fit — Streetwear, made yours',
@@ -47,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen flex flex-col bg-[#fefefe] text-obsidian antialiased">
         <SessionRestore />
         <Header />
@@ -57,6 +58,7 @@ export default function RootLayout({
         <LoginModal />
         <AIChat />
         <Motion />
+        <ProgressiveBlur edge="bottom" />
       </body>
     </html>
   );

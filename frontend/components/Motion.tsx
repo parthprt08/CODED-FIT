@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 
 /**
  * Site-wide motion from the storefront design:
- * scroll progress bar, trailing cursor, magnetic buttons, scroll reveals
+ * scroll progress bar, magnetic buttons, scroll reveals
  * (cards stagger in rows of four, headings rise letter by letter) and
  * headings that size themselves to fill their column.
  * Everything except heading sizing is skipped when reduced motion is requested.
@@ -50,16 +50,18 @@ export function Motion() {
     bar.className = 'scroll-bar';
     bar.setAttribute('aria-hidden', 'true');
     document.body.append(bar);
-    let sp = 0, barTicking = false;
+    // The page height is read in the scroll event, before any frame writes styles, so reading it
+    // never forces a style/layout pass; the frame only writes the bar's transform.
+    let sp = 0, max = 0, barTicking = false;
     const barFrame = () => {
-      const max = root.scrollHeight - innerHeight;
       const target = max > 0 ? scrollY / max : 0;
       sp += (target - sp) * 0.2;
-      bar.style.setProperty('--sp', sp.toFixed(4));
+      bar.style.transform = `scaleX(${sp.toFixed(4)})`;
       if (Math.abs(target - sp) > 0.0005) requestAnimationFrame(barFrame); else barTicking = false;
     };
-    const onScroll = () => { if (!barTicking) { barTicking = true; requestAnimationFrame(barFrame); } };
-    addEventListener('scroll', onScroll, { passive: true });
+    const onScroll = () => { max = root.scrollHeight - innerHeight; if (!barTicking) { barTicking = true; requestAnimationFrame(barFrame); } };
+    // Where CSS scroll-driven animations exist the bar is pure CSS, in step with the scroll itself.
+    if (!CSS.supports('animation-timeline: scroll()')) addEventListener('scroll', onScroll, { passive: true });
 
     // 2. Reveals: cards, headings split into letters, anything marked data-reveal
     const io = new IntersectionObserver(entries => entries.forEach(e => {
@@ -94,84 +96,28 @@ export function Motion() {
     const cleanups: (() => void)[] = [];
 
     if (fine) {
-      // 3. Magnetic buttons
-      const onMagnet = (e: PointerEvent) => {
-        document.querySelectorAll<HTMLElement>('.magnetic').forEach(el => {
-          const r = el.getBoundingClientRect();
-          const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      // 3. Magnetic buttons: at most once per frame, all reads first, then only changed writes
+      //    (reading a rect right after writing a style forces a layout per button).
+      let px = 0, py = 0, magnetQueued = false, magnetRaf = 0;
+      const magnetFrame = () => {
+        magnetQueued = false;
+        const els = [...document.querySelectorAll<HTMLElement>('.magnetic')];
+        const rects = els.map(el => el.getBoundingClientRect());
+        els.forEach((el, i) => {
+          const r = rects[i];
+          const dx = px - (r.left + r.width / 2), dy = py - (r.top + r.height / 2);
           const near = Math.hypot(dx, dy) < Math.max(r.width, r.height) * 0.9;
-          el.style.setProperty('--mx', near ? `${(dx * 0.25).toFixed(1)}px` : '0px');
-          el.style.setProperty('--my', near ? `${(dy * 0.35).toFixed(1)}px` : '0px');
+          const mx = near ? `${(dx * 0.25).toFixed(1)}px` : '0px', my = near ? `${(dy * 0.35).toFixed(1)}px` : '0px';
+          if (el.style.getPropertyValue('--mx') !== mx) el.style.setProperty('--mx', mx);
+          if (el.style.getPropertyValue('--my') !== my) el.style.setProperty('--my', my);
         });
       };
+      const onMagnet = (e: PointerEvent) => {
+        px = e.clientX; py = e.clientY;
+        if (!magnetQueued) { magnetQueued = true; magnetRaf = requestAnimationFrame(magnetFrame); }
+      };
       document.addEventListener('pointermove', onMagnet, { passive: true });
-      cleanups.push(() => document.removeEventListener('pointermove', onMagnet));
-
-      // 4. Cursor: a dot glued to the pointer and a ring that eases after it
-      const cursor = document.createElement('div');
-      const ring = document.createElement('div');
-      const label = document.createElement('span');
-      const dot = document.createElement('div');
-      cursor.className = 'cursor';
-      ring.className = 'cursor-ring';
-      dot.className = 'cursor-dot';
-      cursor.setAttribute('aria-hidden', 'true');
-      ring.append(label);
-      cursor.append(ring, dot);
-      document.body.append(cursor);
-      root.classList.add('has-cursor');
-      let x = 0, y = 0, rx = 0, ry = 0, shown = false, running = false, last = 0;
-      let lastTarget: EventTarget | null = null;
-      const setState = (target: EventTarget | null) => {
-        if (target === lastTarget) return;
-        lastTarget = target;
-        const el = target instanceof Element ? target : null;
-        const text = !!el?.closest('input:not([type=radio]):not([type=checkbox]), textarea, select');
-        const card = !!el?.closest('.cf-product-card .ed-thumb, .category');
-        const zoom = !!el?.closest('.ed-stage');
-        const link = !!el?.closest('a, button, summary, label, input, [role=button]');
-        cursor.classList.toggle('text', text);
-        cursor.classList.toggle('view', card && !text);
-        cursor.classList.toggle('zoom', zoom && !card);
-        cursor.classList.toggle('link', link && !card && !text && !zoom);
-        label.textContent = card && !text ? 'VIEW' : zoom ? 'ZOOM' : '';
-      };
-      const frame = (now: number) => {
-        const dt = Math.min(48, now - last || 16);
-        last = now;
-        const k = 1 - Math.exp(-dt / 70);
-        rx += (x - rx) * k; ry += (y - ry) * k;
-        ring.style.transform = `translate3d(${rx.toFixed(2)}px,${ry.toFixed(2)}px,0)`;
-        if (Math.abs(x - rx) > 0.1 || Math.abs(y - ry) > 0.1) requestAnimationFrame(frame); else running = false;
-      };
-      const onMove = (e: PointerEvent) => {
-        if (e.pointerType && e.pointerType !== 'mouse') return;
-        x = e.clientX; y = e.clientY;
-        dot.style.transform = `translate3d(${x}px,${y}px,0)`;
-        if (!shown) { shown = true; rx = x; ry = y; ring.style.transform = `translate3d(${x}px,${y}px,0)`; cursor.classList.add('on'); }
-        setState(e.target);
-        if (!running) { running = true; last = 0; requestAnimationFrame(frame); }
-      };
-      const down = () => cursor.classList.add('down');
-      const up = () => cursor.classList.remove('down');
-      const leave = () => cursor.classList.remove('on');
-      const enter = () => { if (shown) cursor.classList.add('on'); };
-      addEventListener('pointermove', onMove, { passive: true });
-      addEventListener('pointerdown', down, { passive: true });
-      addEventListener('pointerup', up, { passive: true });
-      root.addEventListener('mouseleave', leave);
-      root.addEventListener('mouseenter', enter);
-      addEventListener('blur', leave);
-      cleanups.push(() => {
-        removeEventListener('pointermove', onMove);
-        removeEventListener('pointerdown', down);
-        removeEventListener('pointerup', up);
-        root.removeEventListener('mouseleave', leave);
-        root.removeEventListener('mouseenter', enter);
-        removeEventListener('blur', leave);
-        cursor.remove();
-        root.classList.remove('has-cursor');
-      });
+      cleanups.push(() => { document.removeEventListener('pointermove', onMagnet); cancelAnimationFrame(magnetRaf); });
     }
 
     return () => {

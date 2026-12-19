@@ -8,6 +8,7 @@ import { useCartStore } from '@/store/cartStore';
 import { useAuthStore } from '@/store/authStore';
 import { useCatalog } from '@/lib/useCatalog';
 import { COLLECTIONS, collectionName, shopHref, inr } from '@/lib/collections';
+import { ProgressiveBlur } from '@/components/ProgressiveBlur';
 
 type Item = { label: string; href: string; text?: string };
 /** The main navigation. `at` are the pages that belong to an entry, so it stays marked there. */
@@ -96,15 +97,27 @@ export function SiteHeader() {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, []);
-  // Hide while scrolling down through content, come back on any scroll up.
+  // The ticker strip scrolls away with the page: stop its animation while it is off screen.
   useEffect(() => {
-    let last = scrollY;
+    const t = document.querySelector<HTMLElement>('.ed-ticker');
+    if (!t) return;
+    const io = new IntersectionObserver(([e]) => t.classList.toggle('is-off', !e.isIntersecting));
+    io.observe(t);
+    return () => io.disconnect();
+  }, []);
+
+  // Hide while scrolling down through content, come back on scroll up. A small dead zone (travel
+  // must add up in one direction) stops the header flickering on trackpad jitter and momentum ends.
+  useEffect(() => {
+    let last = scrollY, travel = 0;
     const onScroll = () => {
-      const y = scrollY;
-      setScrolled(y > 8);
-      if (y > last && y > 220) setHidden(true);
-      else if (y < last) setHidden(false);
+      const y = scrollY, dy = y - last;
       last = y;
+      setScrolled(y > 8);
+      if (y <= 220) { travel = 0; setHidden(false); return; }
+      travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
+      if (travel > 24) setHidden(true);
+      else if (travel < -12) setHidden(false);
     };
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
@@ -241,6 +254,7 @@ export function SiteHeader() {
             )}
           </nav>
         )}
+        <ProgressiveBlur edge="top" />
       </header>
     </>
   );
